@@ -546,19 +546,19 @@ function update(dt) {
   const d = currentDrink;
   const smooth = 0.12;
 
-  // Smooth tilt
-  phys.tiltX += (phys.gamma * 0.014 - phys.tiltX) * smooth;
-  phys.tiltY += (phys.beta * 0.005 - phys.tiltY) * smooth;
+  // Smooth tilt — 더 느리게 반응
+  phys.tiltX += (phys.gamma * 0.005 - phys.tiltX) * smooth;
+  phys.tiltY += (phys.beta * 0.002 - phys.tiltY) * smooth;
 
-  // Velocity from tilt
-  phys.velX += phys.gamma * 0.003;
+  // Velocity from tilt — 감도 낮춤
+  phys.velX += phys.gamma * 0.001;
   phys.velX *= d.viscosity;
 
-  // Decay shake
-  phys.shakeAcc *= 0.93;
+  // Decay shake — 더 빠르게 감쇠
+  phys.shakeAcc *= 0.88;
 
-  // Wave simulation — spring wave
-  const waveForce = phys.tiltX * 3.0 + phys.shakeAcc * 6;
+  // Wave simulation — 파도 세기 대폭 감소
+  const waveForce = phys.tiltX * 1.0 + phys.shakeAcc * 2.5;
   phys.wavePts[0].vy += waveForce;
   phys.wavePts[WAVE_COUNT].vy -= waveForce * 0.3;
 
@@ -566,9 +566,9 @@ function update(dt) {
     const p = phys.wavePts[i];
     const left  = i > 0 ? phys.wavePts[i-1].y : p.y;
     const right = i < WAVE_COUNT ? phys.wavePts[i+1].y : p.y;
-    p.vy += (left + right - 2 * p.y) * 0.25;
-    p.vy -= p.y * 0.04; // restore
-    p.vy *= 0.90;
+    p.vy += (left + right - 2 * p.y) * 0.18;
+    p.vy -= p.y * 0.06; // restore 더 강하게
+    p.vy *= 0.82;        // 감쇠 강화
     p.y  += p.vy;
   }
 
@@ -667,7 +667,7 @@ function getLiquidSurface(normX = 0.5) {
   const idx = Math.floor(normX * WAVE_COUNT);
   const wave = phys.wavePts[Math.min(idx, WAVE_COUNT)].y;
 
-  return liquidTop + wave * 2 + phys.tiltX * (normX - 0.5) * glassH * 0.25;
+  return liquidTop + wave * 1.2 + phys.tiltX * (normX - 0.5) * glassH * 0.10;
 }
 
 function getLiquidBottom() {
