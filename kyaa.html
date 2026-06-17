@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>캬아~~ 🍺</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f0;
+    --muted: rgba(255,255,255,0.4);
+    --accent: #ffd060;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ─── SCREENS ─── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.96); }
+
+  /* ─── INTRO ─── */
+  #screen-intro {
+    background: var(--bg);
+    gap: 0;
+  }
+  .logo-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 12px; margin-bottom: 48px;
+  }
+  .logo-emoji { font-size: 72px; line-height: 1; filter: drop-shadow(0 0 24px rgba(255,208,96,0.5)); }
+  .logo-text {
+    font-size: 40px; font-weight: 900; letter-spacing: -1px;
+    background: linear-gradient(135deg, #ffd060 0%, #ff9020 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo-sub { font-size: 14px; color: var(--muted); letter-spacing: 0.5px; }
+
+  /* Drink Grid */
+  .drink-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; width: 100%; max-width: 360px; padding: 0 16px;
+    margin-bottom: 32px;
+  }
+  .drink-card {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; padding: 12px 8px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .drink-card:active { transform: scale(0.93); }
+  .drink-card.selected {
+    border-color: var(--accent);
+    background: rgba(255,208,96,0.08);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(255,208,96,0.2);
+  }
+  .drink-card .icon { font-size: 28px; line-height: 1; }
+  .drink-card .name { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.3; }
+  .drink-card.selected .name { color: var(--accent); }
+
+  /* Start Button */
+  .btn-start {
+    width: calc(100% - 32px); max-width: 328px;
+    padding: 18px; border-radius: 20px; border: none;
+    background: linear-gradient(135deg, #ffd060, #ff9020);
+    color: #0a0a0f; font-size: 18px; font-weight: 800;
+    letter-spacing: 0.5px; cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s;
+    box-shadow: 0 8px 32px rgba(255,144,32,0.4);
+  }
+  .btn-start:active { transform: scale(0.97); opacity: 0.9; }
+
+  /* ─── SIM SCREEN ─── */
+  #screen-sim {
+    padding: 0; background: #000;
+  }
+  #sim-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    touch-action: none;
+  }
+
+  /* HUD */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 16px 20px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 10; pointer-events: none;
+  }
+  .hud-name {
+    font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7);
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+    letter-spacing: 0.5px;
+  }
+  .btn-back {
+    pointer-events: all;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.8);
+    font-size: 13px; font-weight: 600;
+    padding: 7px 14px; border-radius: 20px; cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .btn-back:active { transform: scale(0.95); }
+
+  /* Level bar */
+  .level-bar-wrap {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    padding: 20px 24px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 10; pointer-events: none;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .level-bar-bg {
+    flex: 1; height: 4px; background: rgba(255,255,255,0.1);
+    border-radius: 2px; overflow: hidden;
+  }
+  .level-bar-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.1s ease;
+    background: linear-gradient(90deg, #ffd060, #ff9020);
+  }
+  .level-pct {
+    font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.5);
+    min-width: 36px; text-align: right;
+  }
+
+  /* ─── EMPTY OVERLAY ─── */
+  #overlay-empty {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px; z-index: 20;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #overlay-empty.show { opacity: 1; pointer-events: all; }
+  .empty-emoji { font-size: 64px; }
+  .empty-text { font-size: 22px; font-weight: 800; }
+  .empty-sub { font-size: 14px; color: var(--muted); }
+  .btn-refill {
+    padding: 16px 40px; border-radius: 20px; border: none;
+    background: linear-gradient(135deg, #ffd060, #ff9020);
+    color: #0a0a0f; font-size: 16px; font-weight: 800;
+    cursor: pointer; box-shadow: 0 8px 24px rgba(255,144,32,0.4);
+    transition: transform 0.15s ease;
+  }
+  .btn-refill:active { transform: scale(0.96); }
+
+  /* ─── PERMISSION OVERLAY ─── */
+  #overlay-permission {
+    position: fixed; inset: 0;
+    background: rgba(10,10,15,0.95);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; z-index: 30; padding: 32px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    text-align: center;
+  }
+  #overlay-permission.show { opacity: 1; pointer-events: all; }
+  .perm-emoji { font-size: 48px; }
+  .perm-title { font-size: 20px; font-weight: 800; }
+  .perm-sub { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .btn-perm {
+    padding: 14px 36px; border-radius: 16px; border: none;
+    background: linear-gradient(135deg, #ffd060, #ff9020);
+    color: #0a0a0f; font-size: 15px; font-weight: 800;
+    cursor: pointer; margin-top: 8px;
+  }
+  .perm-denied { color: #ff6060; font-size: 13px; display: none; }
+</style>
+</head>
+<body>
+
+<!-- ─── INTRO SCREEN ─── -->
+<div class="screen" id="screen-intro">
+  <div class="logo-wrap">
+    <div class="logo-emoji">🍺</div>
+    <div class="logo-text">캬아~~</div>
+    <div class="logo-sub">음료를 들고 기울여보세요</div>
+  </div>
+
+  <div class="drink-grid" id="drink-grid">
+    <!-- JS로 생성 -->
+  </div>
+
+  <button class="btn-start" id="btn-start">캬아~~ 마시기 🥂</button>
+</div>
+
+<!-- ─── SIM SCREEN ─── -->
+<div class="screen hidden" id="screen-sim">
+  <canvas id="sim-canvas"></canvas>
+
+  <div class="hud">
+    <span class="hud-name" id="hud-name">맥주</span>
+    <button class="btn-back" id="btn-back">← 선택</button>
+  </div>
+
+  <div class="level-bar-wrap">
+    <div class="level-bar-bg">
+      <div class="level-bar-fill" id="level-bar-fill" style="width:100%"></div>
+    </div>
+    <div class="level-pct" id="level-pct">100%</div>
+  </div>
+</div>
+
+<!-- ─── EMPTY OVERLAY ─── -->
+<div id="overlay-empty">
+  <div class="empty-emoji" id="empty-emoji">🫙</div>
+  <div class="empty-text">다 마셨다!</div>
+  <div class="empty-sub" id="empty-sub">원샷 성공 🎉</div>
+  <button class="btn-refill" id="btn-refill">다시 채우기</button>
+</div>
+
+<!-- ─── PERMISSION OVERLAY ─── -->
+<div id="overlay-permission">
+  <div class="perm-emoji">📱</div>
+  <div class="perm-title">기울기 센서 허용</div>
+  <div class="perm-sub">폰을 기울이거나 흔들어야<br>음료가 찰랑거려요!</div>
+  <button class="btn-perm" id="btn-perm-allow">허용하기</button>
+  <div class="perm-denied" id="perm-denied">센서 권한이 거부되었어요.<br>Safari 설정에서 허용해주세요.</div>
+</div>
+
+<script>
+// ═══════════════════════════════
+//  DRINK DEFINITIONS
+// ═══════════════════════════════
+const DRINKS = [
+  {
+    id: 'beer', name: '맥주', icon: '🍺',
+    liquidColor: '#f0a500', liquidColorBot: '#c87800',
+    foamColor: 'rgba(255,252,240,0.95)', bubbleColor: 'rgba(255,230,100,0.6)',
+    hasFoam: true, hasBubbles: true, bubbleSize: 3, bubbleSpeed: 1.2,
+    viscosity: 0.85, glassType: 'mug',
+    glassColor: 'rgba(180,220,255,0.12)', rimColor: 'rgba(200,230,255,0.3)',
+    emptyIcon: '🍺', emptyMsg: '원샷 성공! 🎉'
+  },
+  {
+    id: 'soju', name: '소주', icon: '🍶',
+    liquidColor: 'rgba(220,240,255,0.6)', liquidColorBot: 'rgba(180,220,255,0.4)',
+    foamColor: 'rgba(255,255,255,0.5)', bubbleColor: 'rgba(200,230,255,0.4)',
+    hasFoam: false, hasBubbles: false, bubbleSize: 0, bubbleSpeed: 0,
+    viscosity: 0.9, glassType: 'bottle',
+    glassColor: 'rgba(80,160,80,0.6)', rimColor: 'rgba(120,200,120,0.5)',
+    emptyIcon: '🍶', emptyMsg: '소주 원샷! 화이팅 💚'
+  },
+  {
+    id: 'red-wine', name: '레드와인', icon: '🍷',
+    liquidColor: '#8b1a2a', liquidColorBot: '#5a0e1a',
+    foamColor: 'rgba(150,30,50,0.3)', bubbleColor: 'rgba(180,40,60,0.3)',
+    hasFoam: false, hasBubbles: false, bubbleSize: 0, bubbleSpeed: 0,
+    viscosity: 0.7, glassType: 'wine',
+    glassColor: 'rgba(200,180,220,0.1)', rimColor: 'rgba(200,180,220,0.25)',
+    emptyIcon: '🍷', emptyMsg: '비다... 한 병 더? 🍷'
+  },
+  {
+    id: 'white-wine', name: '화이트와인', icon: '🥂',
+    liquidColor: '#d4c060', liquidColorBot: '#a89030',
+    foamColor: 'rgba(255,250,200,0.2)', bubbleColor: 'rgba(240,230,150,0.3)',
+    hasFoam: false, hasBubbles: false, bubbleSize: 0, bubbleSpeed: 0,
+    viscosity: 0.72, glassType: 'wine',
+    glassColor: 'rgba(220,220,200,0.12)', rimColor: 'rgba(220,220,200,0.3)',
+    emptyIcon: '🥂', emptyMsg: '우아하게 비웠어요 ✨'
+  },
+  {
+    id: 'whisky', name: '위스키', icon: '🥃',
+    liquidColor: '#c07020', liquidColorBot: '#803000',
+    foamColor: 'rgba(200,120,40,0.2)', bubbleColor: 'rgba(220,150,60,0.3)',
+    hasFoam: false, hasBubbles: false, hasIce: true, bubbleSize: 0, bubbleSpeed: 0,
+    viscosity: 0.75, glassType: 'rocks',
+    glassColor: 'rgba(200,220,240,0.12)', rimColor: 'rgba(200,220,240,0.3)',
+    emptyIcon: '🥃', emptyMsg: '온더락 클리어 🧊'
+  },
+  {
+    id: 'sparkling', name: '탄산수', icon: '🫧',
+    liquidColor: 'rgba(200,230,255,0.45)', liquidColorBot: 'rgba(160,200,240,0.35)',
+    foamColor: 'rgba(255,255,255,0.6)', bubbleColor: 'rgba(220,240,255,0.7)',
+    hasFoam: false, hasBubbles: true, bubbleSize: 2, bubbleSpeed: 1.8,
+    viscosity: 0.88, glassType: 'tall',
+    glassColor: 'rgba(180,210,240,0.1)', rimColor: 'rgba(180,210,240,0.25)',
+    emptyIcon: '🫧', emptyMsg: '청량하게 완료! 💧'
+  },
+  {
+    id: 'cola', name: '제로콜라', icon: '🥤',
+    liquidColor: '#1a0808', liquidColorBot: '#0a0404',
+    foamColor: 'rgba(60,20,20,0.8)', bubbleColor: 'rgba(80,30,30,0.7)',
+    hasFoam: true, hasBubbles: true, bubbleSize: 2.5, bubbleSpeed: 2.0,
+    viscosity: 0.82, glassType: 'cup',
+    glassColor: 'rgba(180,180,200,0.1)', rimColor: 'rgba(180,180,200,0.25)',
+    emptyIcon: '🥤', emptyMsg: '제로 클리어! 칼로리도 제로 💪'
+  },
+  {
+    id: 'champagne', name: '샴페인', icon: '🍾',
+    liquidColor: '#d4b040', liquidColorBot: '#a08020',
+    foamColor: 'rgba(255,250,220,0.85)', bubbleColor: 'rgba(255,240,180,0.6)',
+    hasFoam: true, hasBubbles: true, bubbleSize: 1.5, bubbleSpeed: 2.5,
+    viscosity: 0.78, glassType: 'flute',
+    glassColor: 'rgba(220,210,180,0.1)', rimColor: 'rgba(220,210,180,0.3)',
+    emptyIcon: '🍾', emptyMsg: '축배를 들었어요! 🎊'
+  }
+];
+
+// ═══════════════════════════════
+//  STATE
+// ═══════════════════════════════
+let currentDrink = DRINKS[0];
+let selectedId = 'beer';
+
+// ═══════════════════════════════
+//  BUILD INTRO
+// ═══════════════════════════════
+const grid = document.getElementById('drink-grid');
+DRINKS.forEach(d => {
+  const card = document.createElement('div');
+  card.className = 'drink-card' + (d.id === selectedId ? ' selected' : '');
+  card.innerHTML = `<span class="icon">${d.icon}</span><span class="name">${d.name}</span>`;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.drink-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedId = d.id;
+    currentDrink = d;
+  });
+  grid.appendChild(card);
+});
+
+// ═══════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════
+let simRunning = false;
+let animId = null;
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  currentDrink = DRINKS.find(d => d.id === selectedId);
+  requestSensorAndStart();
+});
+document.getElementById('btn-back').addEventListener('click', () => {
+  stopSim();
+  showScreen('intro');
+});
+document.getElementById('btn-refill').addEventListener('click', () => {
+  document.getElementById('overlay-empty').classList.remove('show');
+  refillDrink();
+});
+
+function showScreen(name) {
+  document.getElementById('screen-intro').classList.toggle('hidden', name !== 'intro');
+  document.getElementById('screen-sim').classList.toggle('hidden', name !== 'sim');
+}
+
+// ═══════════════════════════════
+//  SENSOR PERMISSION
+// ═══════════════════════════════
+function requestSensorAndStart() {
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') {
+    // iOS 13+
+    showPermOverlay();
+  } else {
+    startSim();
+  }
+}
+
+function showPermOverlay() {
+  document.getElementById('overlay-permission').classList.add('show');
+}
+
+document.getElementById('btn-perm-allow').addEventListener('click', async () => {
+  try {
+    const res = await DeviceOrientationEvent.requestPermission();
+    if (res === 'granted') {
+      document.getElementById('overlay-permission').classList.remove('show');
+      startSim();
+    } else {
+      document.getElementById('perm-denied').style.display = 'block';
+    }
+  } catch(e) {
+    startSim();
+    document.getElementById('overlay-permission').classList.remove('show');
+  }
+});
+
+// ═══════════════════════════════
+//  PHYSICS STATE
+// ═══════════════════════════════
+const phys = {
+  gamma: 0, beta: 0,        // raw sensor
+  tiltX: 0, tiltY: 0,       // smoothed
+  velX: 0, velY: 0,         // velocity
+  shakeAcc: 0,               // shake energy
+  liquidLevel: 1.0,          // 0..1
+  wavePts: [],               // surface wave points
+  bubbles: [],
+  foam: [],
+  ice: [],
+  foamHeight: 0,
+  lastGamma: 0, lastBeta: 0, lastT: 0,
+  drinkingSpeed: 0,
+};
+
+const WAVE_COUNT = 40;
+for (let i = 0; i <= WAVE_COUNT; i++) phys.wavePts.push({ y: 0, vy: 0 });
+
+// ═══════════════════════════════
+//  SIMULATION
+// ═══════════════════════════════
+function startSim() {
+  showScreen('sim');
+  document.getElementById('hud-name').textContent = currentDrink.icon + ' ' + currentDrink.name;
+
+  resetPhysics();
+  setupCanvas();
+
+  window.addEventListener('deviceorientation', onOrientation);
+  simRunning = true;
+  if (animId) cancelAnimationFrame(animId);
+  loop();
+}
+
+function stopSim() {
+  simRunning = false;
+  if (animId) cancelAnimationFrame(animId);
+  window.removeEventListener('deviceorientation', onOrientation);
+}
+
+function resetPhysics() {
+  phys.gamma = 0; phys.beta = 0;
+  phys.tiltX = 0; phys.tiltY = 0;
+  phys.velX = 0; phys.velY = 0;
+  phys.shakeAcc = 0;
+  phys.liquidLevel = 1.0;
+  phys.foamHeight = currentDrink.hasFoam ? 0.08 : 0;
+  phys.drinkingSpeed = 0;
+  phys.lastT = performance.now();
+  for (let p of phys.wavePts) { p.y = 0; p.vy = 0; }
+  phys.bubbles = [];
+  phys.foam = [];
+  phys.ice = [];
+  if (currentDrink.hasIce) spawnIce();
+  updateLevelUI();
+}
+
+function refillDrink() {
+  phys.liquidLevel = 1.0;
+  phys.foamHeight = currentDrink.hasFoam ? 0.08 : 0;
+  phys.shakeAcc = 0;
+  phys.drinkingSpeed = 0;
+  for (let p of phys.wavePts) { p.y = 0; p.vy = 0; }
+  phys.bubbles = [];
+  phys.foam = [];
+  updateLevelUI();
+}
+
+// ─── Sensor ───
+function onOrientation(e) {
+  const now = performance.now();
+  const dt = (now - phys.lastT) / 1000;
+  phys.lastT = now;
+
+  const g = e.gamma ?? 0;
+  const b = e.beta ?? 0;
+
+  // Shake detection
+  const dg = g - phys.lastGamma;
+  const db = b - phys.lastBeta;
+  phys.shakeAcc = Math.min(phys.shakeAcc + Math.sqrt(dg*dg + db*db) * 0.05, 1.0);
+  phys.lastGamma = g; phys.lastBeta = b;
+
+  phys.gamma = g; phys.beta = b;
+
+  // Drinking detection: phone tilted forward (beta toward 0 or negative from ~45)
+  // When holding phone ~45° and tipping to drink, beta goes negative
+  const drinkAngle = Math.max(0, -b - 10) / 60; // 0..1
+  phys.drinkingSpeed = drinkAngle;
+}
+
+// ─── Canvas ───
+const canvas = document.getElementById('sim-canvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+
+function setupCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+}
+window.addEventListener('resize', () => { if (simRunning) setupCanvas(); });
+
+// ─── ICE ───
+function spawnIce() {
+  for (let i = 0; i < 3; i++) {
+    phys.ice.push({
+      x: W * (0.25 + Math.random() * 0.5),
+      y: 0, vx: (Math.random()-0.5)*2, vy: 0,
+      w: 24 + Math.random()*16, h: 18 + Math.random()*10,
+      angle: Math.random()*Math.PI, av: 0,
+    });
+  }
+}
+
+// ═══════════════════════════════
+//  MAIN LOOP
+// ═══════════════════════════════
+let lastFrame = 0;
+function loop(ts = 0) {
+  if (!simRunning) return;
+  const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+  lastFrame = ts;
+
+  update(dt);
+  render();
+
+  animId = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  const d = currentDrink;
+  const smooth = 0.12;
+
+  // Smooth tilt
+  phys.tiltX += (phys.gamma * 0.014 - phys.tiltX) * smooth;
+  phys.tiltY += (phys.beta * 0.005 - phys.tiltY) * smooth;
+
+  // Velocity from tilt
+  phys.velX += phys.gamma * 0.003;
+  phys.velX *= d.viscosity;
+
+  // Decay shake
+  phys.shakeAcc *= 0.93;
+
+  // Wave simulation — spring wave
+  const waveForce = phys.tiltX * 3.0 + phys.shakeAcc * 6;
+  phys.wavePts[0].vy += waveForce;
+  phys.wavePts[WAVE_COUNT].vy -= waveForce * 0.3;
+
+  for (let i = 0; i <= WAVE_COUNT; i++) {
+    const p = phys.wavePts[i];
+    const left  = i > 0 ? phys.wavePts[i-1].y : p.y;
+    const right = i < WAVE_COUNT ? phys.wavePts[i+1].y : p.y;
+    p.vy += (left + right - 2 * p.y) * 0.25;
+    p.vy -= p.y * 0.04; // restore
+    p.vy *= 0.90;
+    p.y  += p.vy;
+  }
+
+  // Drinking
+  if (phys.drinkingSpeed > 0.1 && phys.liquidLevel > 0) {
+    phys.liquidLevel = Math.max(0, phys.liquidLevel - phys.drinkingSpeed * 0.004);
+    updateLevelUI();
+    if (phys.liquidLevel <= 0) showEmpty();
+  }
+
+  // Foam height
+  if (d.hasFoam) {
+    const targetFoam = 0.05 + phys.shakeAcc * 0.15;
+    phys.foamHeight += (targetFoam - phys.foamHeight) * 0.05;
+  }
+
+  // Bubbles
+  if (d.hasBubbles && phys.liquidLevel > 0.02) {
+    const spawnRate = (0.3 + phys.shakeAcc * 2) * d.bubbleSpeed;
+    if (Math.random() < spawnRate * dt * 30) {
+      const [glassL, glassR] = getGlassEdges(0.8);
+      phys.bubbles.push({
+        x: glassL + Math.random() * (glassR - glassL),
+        y: getLiquidBottom(), vy: -(20 + Math.random()*40) * d.bubbleSpeed,
+        r: d.bubbleSize * (0.5 + Math.random()), life: 1,
+        vx: (Math.random()-0.5) * 8
+      });
+    }
+    for (let i = phys.bubbles.length - 1; i >= 0; i--) {
+      const b = phys.bubbles[i];
+      b.x += b.vx * dt + phys.tiltX * 10 * dt;
+      b.y += b.vy * dt;
+      b.life -= dt * 0.4;
+      if (b.life <= 0 || b.y < getLiquidSurface(b.x / W)) {
+        phys.bubbles.splice(i, 1);
+      }
+    }
+    if (phys.bubbles.length > 80) phys.bubbles.splice(0, 20);
+  }
+
+  // Ice movement
+  if (d.hasIce) {
+    for (const ic of phys.ice) {
+      const surfY = getLiquidSurface(ic.x / W);
+      const targetY = surfY - ic.h * 0.4;
+      ic.vy += (targetY - ic.y) * 0.1;
+      ic.vx += phys.tiltX * 0.8 + phys.velX * 0.3;
+      ic.vx *= 0.92; ic.vy *= 0.88;
+      ic.x += ic.vx; ic.y += ic.vy;
+      ic.av += phys.shakeAcc * 0.02 * (Math.random()-0.5);
+      ic.av *= 0.95; ic.angle += ic.av;
+      // Clamp inside glass
+      const [gL, gR] = getGlassEdges(ic.y / H);
+      ic.x = Math.max(gL + ic.w/2, Math.min(gR - ic.w/2, ic.x));
+    }
+  }
+}
+
+// ═══════════════════════════════
+//  GLASS GEOMETRY
+// ═══════════════════════════════
+function getGlassEdges(normY) {
+  const t = currentDrink.glassType;
+  const cx = W / 2;
+
+  if (t === 'bottle' || t === 'flute') {
+    // Narrow
+    const hw = W * 0.12;
+    return [cx - hw, cx + hw];
+  }
+  if (t === 'wine') {
+    // Slightly tapered — wide at mid, narrow top
+    const base = W * 0.22;
+    const taper = normY < 0.5 ? (0.5 - normY) * 0.1 : 0;
+    const hw = W * (base/W + taper);
+    return [cx - hw, cx + hw];
+  }
+  if (t === 'rocks' || t === 'cup') {
+    // Slightly wider top
+    const hw = W * 0.26 + normY * W * 0.02;
+    return [cx - hw, cx + hw];
+  }
+  // mug / tall / default: straight
+  const hw = W * 0.28;
+  return [cx - hw, cx + hw];
+}
+
+function getLiquidSurface(normX = 0.5) {
+  // Base surface Y considering level
+  const topArea = H * 0.06; // glass top margin
+  const botArea = H * 0.08; // glass bottom margin
+  const glassH = H - topArea - botArea;
+  const liquidTop = topArea + glassH * (1 - phys.liquidLevel);
+
+  // Wave at this x position
+  const idx = Math.floor(normX * WAVE_COUNT);
+  const wave = phys.wavePts[Math.min(idx, WAVE_COUNT)].y;
+
+  return liquidTop + wave * 2 + phys.tiltX * (normX - 0.5) * glassH * 0.25;
+}
+
+function getLiquidBottom() {
+  return H * 0.92;
+}
+
+// ═══════════════════════════════
+//  RENDER
+// ═══════════════════════════════
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#08080f');
+  bgGrad.addColorStop(1, '#030306');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  if (phys.liquidLevel > 0.001) {
+    drawLiquid();
+    drawBubbles();
+    drawFoam();
+    drawIce();
+  }
+
+  drawGlass();
+  drawReflection();
+}
+
+// ─── LIQUID ───
+function drawLiquid() {
+  const d = currentDrink;
+  const botY = getLiquidBottom();
+
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+
+  // Bottom edge: full width at bottom
+  ctx.lineTo(W, H);
+  ctx.lineTo(W, botY);
+
+  // Right glass edge down to bottom
+  for (let i = WAVE_COUNT; i >= 0; i--) {
+    const nx = i / WAVE_COUNT;
+    const [, gR] = getGlassEdges(getLiquidSurface(nx) / H);
+    ctx.lineTo(gR, getLiquidSurface(nx));
+  }
+
+  // Surface (wave) left to right
+  for (let i = 0; i <= WAVE_COUNT; i++) {
+    const nx = i / WAVE_COUNT;
+    ctx.lineTo(W * nx, getLiquidSurface(nx));
+  }
+
+  // Left glass edge
+  const [gL0] = getGlassEdges(getLiquidSurface(0) / H);
+  ctx.lineTo(gL0, getLiquidSurface(0));
+  ctx.lineTo(gL0, botY);
+  ctx.lineTo(0, botY);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+
+  // Correct path: just fill inside glass
+  ctx.beginPath();
+  // Surface top
+  for (let i = 0; i <= WAVE_COUNT; i++) {
+    const nx = i / WAVE_COUNT;
+    const [gL, gR] = getGlassEdges(getLiquidSurface(nx) / H);
+    const x = gL + nx * (gR - gL);
+    const y = getLiquidSurface(nx);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  // Right side down
+  const lastNx = 1;
+  const [, gRLast] = getGlassEdges(botY / H);
+  ctx.lineTo(gRLast, botY);
+  // Bottom
+  const [gLLast] = getGlassEdges(botY / H);
+  ctx.lineTo(gLLast, botY);
+  // Left side up (following wave)
+  for (let i = WAVE_COUNT; i >= 0; i--) {
+    const nx = i / WAVE_COUNT;
+    const [gL] = getGlassEdges(getLiquidSurface(nx) / H);
+    ctx.lineTo(gL, getLiquidSurface(nx));
+  }
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(W/2, getLiquidSurface(0.5), W/2, botY);
+  grad.addColorStop(0, d.liquidColor);
+  grad.addColorStop(1, d.liquidColorBot);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Inner shadow at surface
+  ctx.beginPath();
+  for (let i = 0; i <= WAVE_COUNT; i++) {
+    const nx = i / WAVE_COUNT;
+    const [gL, gR] = getGlassEdges(getLiquidSurface(nx) / H);
+    const x = gL + nx * (gR - gL);
+    const y = getLiquidSurface(nx);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// ─── BUBBLES ───
+function drawBubbles() {
+  const d = currentDrink;
+  for (const b of phys.bubbles) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+    ctx.fillStyle = d.bubbleColor.replace(')', `,${b.life * 0.8})`).replace('rgba(', 'rgba(');
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${b.life * 0.3})`;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+}
+
+// ─── FOAM ───
+function drawFoam() {
+  const d = currentDrink;
+  if (!d.hasFoam || phys.foamHeight < 0.005) return;
+
+  const fH = phys.foamHeight * H * 0.4;
+  const surfY = getLiquidSurface(0.5);
+
+  for (let x = 0; x < W; x += 10) {
+    const nx = x / W;
+    const sy = getLiquidSurface(nx);
+    const [gL, gR] = getGlassEdges(sy / H);
+    if (x < gL || x > gR) continue;
+
+    const r = 6 + Math.random() * 4;
+    ctx.beginPath();
+    ctx.arc(x + (Math.random()-0.5)*8, sy - r*0.4 + (Math.random()-0.5)*3, r, 0, Math.PI*2);
+    ctx.fillStyle = d.foamColor;
+    ctx.fill();
+  }
+}
+
+// ─── ICE ───
+function drawIce() {
+  const d = currentDrink;
+  if (!d.hasIce) return;
+
+  for (const ic of phys.ice) {
+    ctx.save();
+    ctx.translate(ic.x, ic.y);
+    ctx.rotate(ic.angle);
+    // Rounded rect ice cube
+    const w = ic.w, h = ic.h, r = 4;
+    ctx.beginPath();
+    ctx.moveTo(-w/2 + r, -h/2);
+    ctx.lineTo(w/2 - r, -h/2);
+    ctx.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r);
+    ctx.lineTo(w/2, h/2 - r);
+    ctx.quadraticCurveTo(w/2, h/2, w/2 - r, h/2);
+    ctx.lineTo(-w/2 + r, h/2);
+    ctx.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r);
+    ctx.lineTo(-w/2, -h/2 + r);
+    ctx.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(210,235,255,0.55)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(180,220,255,0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Highlight
+    ctx.beginPath();
+    ctx.moveTo(-w/2 + 4, -h/2 + 4);
+    ctx.lineTo(w/2 - 8, -h/2 + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ─── GLASS ───
+function drawGlass() {
+  const d = currentDrink;
+  const botY = H * 0.92;
+  const topY = H * 0.06;
+
+  // Clip path of glass
+  ctx.save();
+
+  // Glass outline
+  ctx.beginPath();
+  const [gLtop] = getGlassEdges(topY / H);
+  const [, gRtop] = getGlassEdges(topY / H);
+  const [gLbot] = getGlassEdges(botY / H);
+  const [, gRbot] = getGlassEdges(botY / H);
+
+  if (d.glassType === 'wine' || d.glassType === 'flute') {
+    // Wine glass has tapered bottom
+    const mY = H * 0.75;
+    const [gLmid] = getGlassEdges(mY / H);
+    const [, gRmid] = getGlassEdges(mY / H);
+    const stemX = W/2;
+
+    ctx.moveTo(gLtop, topY);
+    ctx.lineTo(gLmid, mY);
+    ctx.lineTo(stemX - 4, mY + 40);
+    ctx.lineTo(stemX - 4, botY - 10);
+    ctx.lineTo(stemX - 24, botY);
+    ctx.lineTo(stemX + 24, botY);
+    ctx.lineTo(stemX + 4, botY - 10);
+    ctx.lineTo(stemX + 4, mY + 40);
+    ctx.lineTo(gRmid, mY);
+    ctx.lineTo(gRtop, topY);
+  } else if (d.glassType === 'bottle') {
+    // Bottle shape
+    const neckW = W * 0.08;
+    const neckBot = H * 0.18;
+    const neckTop = H * 0.04;
+    const [bL] = getGlassEdges(0.5);
+    const [, bR] = getGlassEdges(0.5);
+
+    ctx.moveTo(bL, botY);
+    ctx.lineTo(bL, neckBot);
+    ctx.quadraticCurveTo(bL, neckBot - 20, W/2 - neckW, neckBot - 30);
+    ctx.lineTo(W/2 - neckW, neckTop + 20);
+    ctx.quadraticCurveTo(W/2 - neckW, neckTop, W/2 - neckW + 4, neckTop);
+    ctx.lineTo(W/2 + neckW - 4, neckTop);
+    ctx.quadraticCurveTo(W/2 + neckW, neckTop, W/2 + neckW, neckTop + 20);
+    ctx.lineTo(W/2 + neckW, neckBot - 30);
+    ctx.quadraticCurveTo(bR, neckBot - 20, bR, neckBot);
+    ctx.lineTo(bR, botY);
+  } else {
+    // Straight glass / mug / cup
+    ctx.moveTo(gLtop, topY);
+    ctx.lineTo(gLbot, botY);
+    ctx.lineTo(gRbot, botY);
+    ctx.lineTo(gRtop, topY);
+  }
+  ctx.closePath();
+
+  // Glass border
+  ctx.strokeStyle = d.rimColor;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Left glass shine
+  ctx.beginPath();
+  ctx.moveTo(gLtop + 12, topY + 20);
+  ctx.lineTo(gLbot + 16, botY - 40);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Right subtle shadow
+  ctx.beginPath();
+  ctx.moveTo(gRtop - 8, topY + 20);
+  ctx.lineTo(gRbot - 10, botY - 40);
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Bottom rounded
+  ctx.beginPath();
+  ctx.moveTo(gLbot, botY);
+  ctx.lineTo(gRbot, botY);
+  ctx.strokeStyle = d.rimColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+// ─── REFLECTION ───
+function drawReflection() {
+  const topY = H * 0.06;
+  const [gLtop] = getGlassEdges(topY / H);
+  const [, gRtop] = getGlassEdges(topY / H);
+
+  // Top rim glow
+  const rimGrad = ctx.createLinearGradient(gLtop, topY, gRtop, topY);
+  rimGrad.addColorStop(0, 'rgba(255,255,255,0)');
+  rimGrad.addColorStop(0.3, 'rgba(255,255,255,0.4)');
+  rimGrad.addColorStop(0.7, 'rgba(255,255,255,0.4)');
+  rimGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = rimGrad;
+  ctx.fillRect(gLtop, topY - 2, gRtop - gLtop, 4);
+
+  // Ambient light blob
+  const lx = W * 0.35, ly = H * 0.3;
+  const ambGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, W * 0.25);
+  ambGrad.addColorStop(0, 'rgba(255,255,255,0.04)');
+  ambGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = ambGrad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ─── UI UPDATES ───
+function updateLevelUI() {
+  const pct = Math.round(phys.liquidLevel * 100);
+  document.getElementById('level-bar-fill').style.width = pct + '%';
+  document.getElementById('level-pct').textContent = pct + '%';
+}
+
+function showEmpty() {
+  const d = currentDrink;
+  document.getElementById('empty-emoji').textContent = d.emptyIcon;
+  document.getElementById('empty-sub').textContent = d.emptyMsg;
+  document.getElementById('overlay-empty').classList.add('show');
+}
+
+// ─── INIT ─── 
+// Start with default selection
+currentDrink = DRINKS[0];
+</script>
+</body>
+</html>
